@@ -8,7 +8,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Server console request logger
+// Server logger
 app.use((req: Request, res: Response, next) => {
   const start = Date.now();
   const { method, originalUrl } = req;

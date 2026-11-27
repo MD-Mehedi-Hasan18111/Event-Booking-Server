@@ -2,63 +2,55 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import config from "../../config";
 import { authRepository } from "./auth.repository";
-import {
+import type {
   ICreateUserInput,
   ILoginResponse,
   ILoginUserInput,
   IUserResponse,
 } from "./auth.interface";
+import { AppError } from "../../utils/AppError";
 
 const signup = async (payload: ICreateUserInput): Promise<IUserResponse> => {
-  const { name, email, password, role = "attendee" } = payload;
-
-  const existingUser = await authRepository.findUserByEmail(email);
+  const existingUser = await authRepository.findByEmail(payload.email);
   if (existingUser) {
-    const error: any = new Error("User with this email already exists");
-    error.statusCode = 409;
-    throw error;
+    throw new AppError(409, "Email already registered");
   }
 
-  const saltRounds = 10;
-  const hashedPassword = await bcrypt.hash(password, saltRounds);
+  const hashedPassword = await bcrypt.hash(payload.password, 10);
+  const role = payload.role || "attendee";
 
-  const newUser = await authRepository.createUser({
-    name,
-    email,
+  const user = await authRepository.createUser({
+    name: payload.name,
+    email: payload.email,
     password: hashedPassword,
     role,
   });
 
-  return newUser;
+  return user;
 };
 
 const login = async (payload: ILoginUserInput): Promise<ILoginResponse> => {
-  const { email, password } = payload;
-
-  const user = await authRepository.findUserByEmail(email);
+  const user = await authRepository.findByEmail(payload.email);
   if (!user || !user.password) {
-    const error: any = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
+    throw new AppError(401, "Invalid email or password");
   }
 
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-  if (!isPasswordValid) {
-    const error: any = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
+  const isPasswordMatch = await bcrypt.compare(payload.password, user.password);
+  if (!isPasswordMatch) {
+    throw new AppError(401, "Invalid email or password");
   }
 
-  const tokenPayload = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  };
-
-  const token = jwt.sign(tokenPayload, config.jwt_secret, {
-    expiresIn: (config.jwt_expires_in || "7d") as any,
-  });
+  const token = jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    },
+    config.jwt_secret,
+    {
+      expiresIn: config.jwt_expires_in as any,
+    }
+  );
 
   return {
     token,
@@ -75,5 +67,3 @@ export const authService = {
   signup,
   login,
 };
-
-export default authService;

@@ -1,42 +1,43 @@
 import { pool } from "../../db";
-import { ICreateUserInput, IUser, IUserResponse } from "./auth.interface";
+import type { IUser, IUserResponse, UserRole } from "./auth.interface";
 
-const createUser = async (payload: ICreateUserInput): Promise<IUserResponse> => {
-  const { name, email, password, role = "attendee" } = payload;
-  const query = `
-    INSERT INTO users (name, email, password, role)
-    VALUES ($1, $2, $3, $4)
-    RETURNING id, name, email, role, created_at, updated_at;
-  `;
-  const values = [name, email, password, role];
-  const result = await pool.query(query, values);
+const findByEmail = async (email: string): Promise<IUser | null> => {
+  const result = await pool.query(
+    "SELECT id, name, email, password, role, created_at, updated_at FROM users WHERE email = $1",
+    [email]
+  );
+  if (result.rowCount === 0) {
+    return null;
+  }
   return result.rows[0];
 };
 
-const findUserByEmail = async (email: string): Promise<IUser | null> => {
-  const query = `
-    SELECT id, name, email, password, role, created_at, updated_at
-    FROM users
-    WHERE email = $1;
-  `;
-  const result = await pool.query(query, [email]);
-  return result.rows[0] || null;
+const findById = async (id: number): Promise<IUser | null> => {
+  const result = await pool.query(
+    "SELECT id, name, email, role, created_at, updated_at FROM users WHERE id = $1",
+    [id]
+  );
+  if (result.rowCount === 0) {
+    return null;
+  }
+  return result.rows[0];
 };
 
-const findUserById = async (id: number): Promise<IUserResponse | null> => {
-  const query = `
-    SELECT id, name, email, role, created_at, updated_at
-    FROM users
-    WHERE id = $1;
-  `;
-  const result = await pool.query(query, [id]);
-  return result.rows[0] || null;
+const createUser = async (data: {
+  name: string;
+  email: string;
+  password: string;
+  role: UserRole;
+}): Promise<IUserResponse> => {
+  const result = await pool.query(
+    "INSERT INTO users (name, email, password, role, created_at, updated_at) VALUES ($1, $2, $3, $4, NOW(), NOW()) RETURNING id, name, email, role, created_at, updated_at",
+    [data.name, data.email, data.password, data.role]
+  );
+  return result.rows[0];
 };
 
 export const authRepository = {
+  findByEmail,
+  findById,
   createUser,
-  findUserByEmail,
-  findUserById,
 };
-
-export default authRepository;
