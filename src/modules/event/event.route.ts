@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { eventController } from "./event.controller";
-import { validateRequest } from "../../middlewares/validateRequest";
+import { validateRequest } from "../../middleware/validate_request.middleware";
 import { createEventValidationSchema, updateEventValidationSchema } from "./event.validation";
-import { auth } from "../../middlewares/auth";
+import { auth } from "../../middleware/auth.middleware";
 const eventRouter = Router();
 
 eventRouter.post(
