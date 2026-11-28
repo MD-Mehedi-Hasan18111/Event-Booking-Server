@@ -17,14 +17,14 @@ export const auth = (...requiredRoles: Array<"attendee" | "organizer">) => {
       }
 
       if (!token) {
-        throw new AppError(401, "Unauthorized access");
+        throw new AppError(401, "Missing Token");
       }
 
       let decoded: any;
       try {
         decoded = jwt.verify(token, config.jwt_secret);
       } catch (err) {
-        throw new AppError(401, "Unauthorized access");
+        throw new AppError(401, "Invalid Token");
       }
 
       if (!decoded || !decoded.id || !decoded.role) {
