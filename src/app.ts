@@ -3,6 +3,7 @@ import cors from "cors";
 import authRouter from "./modules/auth/auth.route";
 import eventRouter from "./modules/event/event.route";
 import bookingRouter from "./modules/booking/booking.route";
+import globalErrorHandler from "./middlewares/globalErrorHandler";
 
 const app: Application = express();
 
@@ -17,7 +18,7 @@ app.use((req: Request, res: Response, next) => {
   console.log(`\n➡️  [REQUEST] ${method} ${originalUrl}`);
   if (req.body && Object.keys(req.body).length > 0) {
     const logBody = { ...req.body };
-    if (logBody.password) logBody.password = "******";
+    if (logBody.password) logBody.password = "***";
     console.log(`   Body:`, JSON.stringify(logBody));
   }
 
@@ -39,5 +40,7 @@ app.get("/", (req: Request, res: Response) => {
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/events", eventRouter);
 app.use("/api/v1/bookings", bookingRouter);
+
+app.use(globalErrorHandler);
 
 export default app;
