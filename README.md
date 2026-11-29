@@ -1,31 +1,31 @@
-# 🎟️ Event & Ticket Booking Platform - Backend
+# Event & Ticket Booking Platform - Backend
 
 A Backend Server built with **Node.js**, **Express**, **TypeScript**, and **PostgreSQL** for managing events, ticket bookings, authentication, and real-time seat availability.
 
 ---
 
-## 🌐 Live URL & Demonstration Videos
+## Live URL & Technical Interview Videos
 
 - **Live Deployed URL**: [https://event-eight-phi.vercel.app](https://event-eight-phi.vercel.app)
 - **Base API**: `https://event-eight-phi.vercel.app/api/v1`
 
-### 🎥 Q&A Video Demonstrations
+### 🎥 Technical Interview Video
 1. **JWT Authentication Flow**: [Watch Video](https://drive.google.com/file/d/1lrAR66MGXI1BaBXhfzG8UypxnCIa8p4f/view?usp=sharing)
 2. **Role-Based Authorization**: [Watch Video](https://drive.google.com/file/d/1JYOYE5s3U07DfLOnF9S30T0IX8BRogjP/view?usp=sharing)
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 - **Runtime & Language**: Node.js, TypeScript
 - **Framework**: Express.js
-- **Database**: PostgreSQL (`pg` pool)
+- **Database**: NeonDB (PostgreSQL)
 - **Validation & Security**: Zod, JWT (`jsonwebtoken`), Bcrypt
 - **Build Tool**: `tsup`, `tsx`
 
 ---
 
-## 🔄 Implementation Flow
+## Implementation Flow
 
 The application follows a modular, layered architecture:
 
@@ -39,7 +39,7 @@ Request ➡️ Router ➡️ Zod Validation ➡️ Auth & RBAC Middleware ➡️
 
 ---
 
-## 📡 API Endpoints
+## API Endpoints
 
 ### 1. Authentication (`/api/v1/auth`)
 | Method | Endpoint | Access | Description |
@@ -65,7 +65,7 @@ Request ➡️ Router ➡️ Zod Validation ➡️ Auth & RBAC Middleware ➡️
 
 ---
 
-## 💻 Local Setup Guide
+## Local Setup Guide
 
 ### 1. Clone the repository & install dependencies
 ```bash
