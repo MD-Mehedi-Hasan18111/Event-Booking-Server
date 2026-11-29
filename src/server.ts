@@ -2,11 +2,14 @@ import app from "./app";
 import config from "./config";
 import { initDB } from "./db";
 
-const server = async () => {
-  await initDB();
+// Connection to DB
+initDB();
+
+// listen on a port locally
+if (!process.env.VERCEL) {
   app.listen(config.port, () => {
     console.log(`Server is running on port ${config.port}`);
   });
-};
+}
 
-server();
+export default app;

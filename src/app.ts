@@ -31,7 +31,7 @@ app.use((req: Request, res: Response, next) => {
 });
 
 app.get("/", (req: Request, res: Response) => {
-  res.status(200).send("Event & Ticket Booking Platform API is running");
+  res.status(200).send("Event Booking Server is running");
 });
 
 app.use("/api/v1/auth", authRouter);
