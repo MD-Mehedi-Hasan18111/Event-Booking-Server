@@ -2,14 +2,14 @@ import type { Request, Response } from "express";
 import { authService } from "./auth.service";
 import sendResponse from "../../utils/sendReponse";
 
-const signup = async (req: Request, res: Response) => {
+const register = async (req: Request, res: Response) => {
   try {
-    const result = await authService.signup(req.body);
+    const createdUser = await authService.registerUser(req.body);
     sendResponse(res, {
       statusCode: 201,
       success: true,
       message: "User registered successfully",
-      data: result,
+      data: createdUser,
     });
   } catch (error: any) {
     sendResponse(res, {
@@ -21,14 +21,14 @@ const signup = async (req: Request, res: Response) => {
   }
 };
 
-const login = async (req: Request, res: Response) => {
+const loginUser = async (req: Request, res: Response) => {
   try {
-    const result = await authService.login(req.body);
+    const authResult = await authService.authenticateUser(req.body);
     sendResponse(res, {
       statusCode: 200,
       success: true,
       message: "Login successful",
-      data: result,
+      data: authResult,
     });
   } catch (error: any) {
     sendResponse(res, {
@@ -41,6 +41,6 @@ const login = async (req: Request, res: Response) => {
 };
 
 export const authController = {
-  signup,
-  login,
+  register,
+  loginUser,
 };
