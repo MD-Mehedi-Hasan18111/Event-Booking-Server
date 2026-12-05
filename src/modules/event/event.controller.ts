@@ -2,115 +2,98 @@ import type { Request, Response } from "express";
 import { eventService } from "./event.service";
 import sendResponse from "../../utils/sendReponse";
 
-const createEvent = async (req: Request, res: Response) => {
-  console.log("User: ", req.user);
-  try {
-    const result = await eventService.createEvent(req.body, req.user!.id);
+const sendError = (res: Response, error: any): void => {
   sendResponse(res, {
-    statusCode: 201,
-    success: true,
-    message: "Event created successfully",
-    data: result,
+    statusCode: error?.statusCode || 500,
+    success: false,
+    message: error?.message || "Internal server error",
+    error: error?.errors || error,
   });
-  } catch (error: any) {
+};
+
+const handleCreateEvent = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const created = await eventService.addEvent(req.body, req.user!.id);
     sendResponse(res, {
-      statusCode: error?.statusCode || 500,
-      success: false,
-      message: error?.message || "Internal server error",
-      error: error?.errors || error,
+      statusCode: 201,
+      success: true,
+      message: "Event created successfully",
+      data: created,
     });
+  } catch (error) {
+    sendError(res, error);
   }
 };
 
-const getAllEvents = async (req: Request, res: Response) => {
+const handleGetEvents = async (req: Request, res: Response): Promise<void> => {
   try {
     const search = req.query.search as string | undefined;
-  const result = await eventService.getAllEvents(search);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: "Events retrieved successfully",
-    data: result,
-  });
-  } catch (error: any) {
+    const events = await eventService.listEvents(search);
     sendResponse(res, {
-      statusCode: error?.statusCode || 500,
-      success: false,
-      message: error?.message || "Internal server error",
-      error: error?.errors || error,
+      statusCode: 200,
+      success: true,
+      message: "Events retrieved successfully",
+      data: events,
     });
+  } catch (error) {
+    sendError(res, error);
   }
 };
 
-const getEventById = async (req: Request, res: Response) => {
+const handleGetEventById = async (req: Request, res: Response): Promise<void> => {
   try {
     const eventId = Number(req.params.id);
-  const result = await eventService.getEventById(eventId);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: "Event retrieved successfully",
-    data: result,
-  });
-  } catch (error: any) {
+    const event = await eventService.getSingleEvent(eventId);
     sendResponse(res, {
-      statusCode: error?.statusCode || 500,
-      success: false,
-      message: error?.message || "Internal server error",
-      error: error?.errors || error,
+      statusCode: 200,
+      success: true,
+      message: "Event retrieved successfully",
+      data: event,
     });
+  } catch (error) {
+    sendError(res, error);
   }
 };
 
-const updateEvent = async (req: Request, res: Response) => {
+const handleUpdateEvent = async (req: Request, res: Response): Promise<void> => {
   try {
     const eventId = Number(req.params.id);
-  const result = await eventService.updateEvent(
-    eventId,
-    req.user!.id,
-    req.user!.role,
-    req.body
-  );
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: "Event updated successfully",
-    data: result,
-  });
-  } catch (error: any) {
+    const updated = await eventService.modifyEvent(
+      eventId,
+      req.user!.id,
+      req.user!.role,
+      req.body
+    );
     sendResponse(res, {
-      statusCode: error?.statusCode || 500,
-      success: false,
-      message: error?.message || "Internal server error",
-      error: error?.errors || error,
+      statusCode: 200,
+      success: true,
+      message: "Event updated successfully",
+      data: updated,
     });
+  } catch (error) {
+    sendError(res, error);
   }
 };
 
-const deleteEvent = async (req: Request, res: Response) => {
+const handleDeleteEvent = async (req: Request, res: Response): Promise<void> => {
   try {
     const eventId = Number(req.params.id);
-  await eventService.deleteEvent(eventId, req.user!.id, req.user!.role);
-  sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: "Event deleted successfully",
-    data: null,
-  });
-  } catch (error: any) {
+    await eventService.removeEvent(eventId, req.user!.id, req.user!.role);
     sendResponse(res, {
-      statusCode: error?.statusCode || 500,
-      success: false,
-      message: error?.message || "Internal server error",
-      error: error?.errors || error,
+      statusCode: 200,
+      success: true,
+      message: "Event deleted successfully",
+      data: null,
     });
+  } catch (error) {
+    sendError(res, error);
   }
 };
 
 export const eventController = {
-  createEvent,
-  getAllEvents,
-  getEventById,
-  updateEvent,
-  deleteEvent,
+  handleCreateEvent,
+  handleGetEvents,
+  handleGetEventById,
+  handleUpdateEvent,
+  handleDeleteEvent,
 };

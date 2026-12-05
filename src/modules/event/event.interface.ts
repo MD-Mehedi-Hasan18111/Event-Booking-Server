@@ -13,7 +13,7 @@ export interface IEvent {
   updated_at: string | Date;
 }
 
-export interface ICreateEventInput {
+export interface IEventCreatePayload {
   title: string;
   description: string;
   category: string;
@@ -23,7 +23,7 @@ export interface ICreateEventInput {
   price: number;
 }
 
-export interface IUpdateEventInput {
+export interface IEventUpdatePayload {
   title?: string;
   description?: string;
   category?: string;

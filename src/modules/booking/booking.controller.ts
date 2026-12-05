@@ -2,66 +2,60 @@ import type { Request, Response } from "express";
 import { bookingService } from "./booking.service";
 import sendResponse from "../../utils/sendReponse";
 
-const bookTickets = async (req: Request, res: Response) => {
+const sendError = (res: Response, error: any): void => {
+  sendResponse(res, {
+    statusCode: error?.statusCode || 500,
+    success: false,
+    message: error?.message || "Internal server error",
+    error: error?.errors || error,
+  });
+};
+
+const handleBookTickets = async (req: Request, res: Response): Promise<void> => {
   try {
-    const result = await bookingService.bookTickets(req.user!.id, req.body);
+    const booking = await bookingService.reserveTickets(req.user!.id, req.body);
     sendResponse(res, {
-        statusCode: 201,
-        success: true,
-        message: "Tickets booked successfully",
-        data: result,
+      statusCode: 201,
+      success: true,
+      message: "Tickets booked successfully",
+      data: booking,
     });
-  } catch (error: any) {
-    sendResponse(res, {
-      statusCode: error?.statusCode || 500,
-      success: false,
-      message: error?.message || "Internal server error",
-      error: error?.errors || error,
-    });
+  } catch (error) {
+    sendError(res, error);
   }
 };
 
-const getUserBookings = async (req: Request, res: Response) => {
-    try {
-        const result = await bookingService.getUserBookings(req.user!.id);
-        sendResponse(res, {
-            statusCode: 200,
-            success: true,
-            message: "Bookings retrieved successfully",
-            data: result,
-        });
-    } catch (error: any) {
-        sendResponse(res, {
-            statusCode: error?.statusCode || 500,
-            success: false,
-            message: error?.message || "Internal server error",
-            error: error?.errors || error,
-        });
-    }
+const handleGetUserBookings = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const bookings = await bookingService.listUserBookings(req.user!.id);
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Bookings retrieved successfully",
+      data: bookings,
+    });
+  } catch (error) {
+    sendError(res, error);
+  }
 };
 
-const cancelBooking = async (req: Request, res: Response) => {
+const handleCancelBooking = async (req: Request, res: Response): Promise<void> => {
   try {
     const bookingId = Number(req.params.id);
-    const result = await bookingService.cancelBooking(bookingId, req.user!.id);
+    const cancelled = await bookingService.abortBooking(bookingId, req.user!.id);
     sendResponse(res, {
-        statusCode: 200,
-        success: true,
-        message: "Booking cancelled successfully",
-        data: result,
+      statusCode: 200,
+      success: true,
+      message: "Booking cancelled successfully",
+      data: cancelled,
     });
-  } catch (error: any) {
-    sendResponse(res, {
-      statusCode: error?.statusCode || 500,
-      success: false,
-      message: error?.message || "Internal server error",
-      error: error?.errors || error,
-    });
+  } catch (error) {
+    sendError(res, error);
   }
 };
 
 export const bookingController = {
-  bookTickets,
-  getUserBookings,
-  cancelBooking,
+  handleBookTickets,
+  handleGetUserBookings,
+  handleCancelBooking,
 };

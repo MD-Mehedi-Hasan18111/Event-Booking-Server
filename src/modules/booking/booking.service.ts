@@ -3,84 +3,97 @@ import { eventRepository } from "../event/event.repository";
 import { bookingRepository } from "./booking.repository";
 import type {
   IBooking,
-  ICreateBookingInput,
+  IBookingPayload,
   IUserBookingItem,
 } from "./booking.interface";
 
-const bookTickets = async (
+const hasEventPassed = (eventDate: string | Date): boolean => {
+  return new Date(eventDate).getTime() < Date.now();
+};
+
+const reserveTickets = async (
   userId: number,
-  payload: ICreateBookingInput
+  payload: IBookingPayload
 ): Promise<IBooking> => {
-  const event = await eventRepository.getEventById(payload.event_id);
-  if (!event) {
+  const targetEvent = await eventRepository.fetchEventById(payload.event_id);
+  if (!targetEvent) {
     throw new AppError(404, "Event not found");
   }
 
-  if (event.organizer_id === userId) {
+  if (targetEvent.organizer_id === userId) {
     throw new AppError(403, "Organizers cannot book tickets for their own events");
   }
 
-  if (new Date(event.date).getTime() < Date.now()) {
+  if (hasEventPassed(targetEvent.date)) {
     throw new AppError(400, "Cannot book tickets for past events");
   }
 
-  if (event.available_seats < payload.tickets_booked) {
+  if (targetEvent.available_seats < payload.tickets_booked) {
     throw new AppError(400, "Insufficient available seats for this event");
   }
 
-  const totalPrice = (Number(event.price) * payload.tickets_booked).toFixed(2);
+  const calculatedTotal = (
+    Number(targetEvent.price) * payload.tickets_booked
+  ).toFixed(2);
 
-  return bookingRepository.createBookingTransaction(
+  return bookingRepository.executeBookingCreation(
     payload.event_id,
     userId,
     payload.tickets_booked,
-    totalPrice
+    calculatedTotal
   );
 };
 
-const getUserBookings = async (userId: number): Promise<IUserBookingItem[]> => {
-  return bookingRepository.getBookingsByAttendeeId(userId);
+const listUserBookings = async (
+  userId: number
+): Promise<IUserBookingItem[]> => {
+  return bookingRepository.fetchUserBookings(userId);
 };
 
-const cancelBooking = async (
+const abortBooking = async (
   bookingId: number,
   userId: number
 ): Promise<IBooking> => {
-  if (isNaN(bookingId)) {
+  if (Number.isNaN(bookingId)) {
     throw new AppError(400, "Invalid booking ID");
   }
 
-  const booking = await bookingRepository.getBookingById(bookingId);
-  if (!booking) {
+  const existingBooking = await bookingRepository.fetchBookingById(bookingId);
+  if (!existingBooking) {
     throw new AppError(404, "Booking not found");
   }
 
-  if (booking.attendee_id !== userId) {
+  if (existingBooking.attendee_id !== userId) {
     throw new AppError(403, "You can only cancel your own bookings");
   }
 
-  if (booking.status === "cancelled") {
+  if (existingBooking.status === "cancelled") {
     throw new AppError(409, "Booking is already cancelled");
   }
 
-  const event = await eventRepository.getEventById(booking.event_id);
-  if (!event) {
+  const targetEvent = await eventRepository.fetchEventById(
+    existingBooking.event_id
+  );
+  if (!targetEvent) {
     throw new AppError(404, "Associated event not found");
   }
 
-  if (new Date(event.date).getTime() < Date.now()) {
-    throw new AppError(400, "Cannot cancel booking for an event that has already passed");
+  if (hasEventPassed(targetEvent.date)) {
+    throw new AppError(
+      400,
+      "Cannot cancel booking for an event that has already passed"
+    );
   }
 
-  return bookingRepository.cancelBookingTransaction(
-    booking.id,
-    event.id,
-    booking.tickets_booked
+  return bookingRepository.executeBookingCancellation(
+    existingBooking.id,
+    targetEvent.id,
+    existingBooking.tickets_booked
   );
 };
 
 export const bookingService = {
-  bookTickets,
-  getUserBookings,
-  cancelBooking,
+  reserveTickets,
+  listUserBookings,
+  abortBooking,
 };

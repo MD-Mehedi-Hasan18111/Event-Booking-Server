@@ -1,34 +1,38 @@
 import { pool } from "../../db";
 import type {
-  ICreateEventInput,
+  IEventCreatePayload,
   IEvent,
   IEventWithOrganizer,
 } from "./event.interface";
 
-const formatEvent = (row: any): IEvent => {
+const toIsoTimestamp = (value: string | Date): string => {
+  return value instanceof Date ? value.toISOString() : value;
+};
+
+const mapEventRow = (row: any): IEvent => {
   return {
     id: row.id,
     title: row.title,
     description: row.description,
     category: row.category,
-    date: row.date instanceof Date ? row.date.toISOString() : row.date,
+    date: toIsoTimestamp(row.date),
     location: row.location,
     total_seats: Number(row.total_seats),
     available_seats: Number(row.available_seats),
     price: Number(row.price).toFixed(2),
     organizer_id: Number(row.organizer_id),
-    created_at: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
-    updated_at: row.updated_at instanceof Date ? row.updated_at.toISOString() : row.updated_at,
+    created_at: toIsoTimestamp(row.created_at),
+    updated_at: toIsoTimestamp(row.updated_at),
   };
 };
 
-const createEvent = async (
-  data: ICreateEventInput & { organizer_id: number }
+const insertEvent = async (
+  data: IEventCreatePayload & { organizer_id: number }
 ): Promise<IEvent> => {
-  const result = await pool.query(
-    `INSERT INTO events 
-     (title, description, category, date, location, total_seats, available_seats, price, organizer_id, created_at, updated_at) 
-     VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, NOW(), NOW()) 
+  const { rows } = await pool.query(
+    `INSERT INTO events
+     (title, description, category, date, location, total_seats, available_seats, price, organizer_id, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, NOW(), NOW())
      RETURNING *`,
     [
       data.title,
@@ -41,50 +45,55 @@ const createEvent = async (
       data.organizer_id,
     ]
   );
-  return formatEvent(result.rows[0]);
+  return mapEventRow(rows[0]);
 };
 
-const getAllEvents = async (search?: string): Promise<IEvent[]> => {
-  if (search && search.trim().length > 0) {
-    const searchTerm = `%${search.trim()}%`;
-    const result = await pool.query(
-      "SELECT * FROM events WHERE title ILIKE $1 OR description ILIKE $1 ORDER BY created_at DESC",
-      [searchTerm]
+const fetchEvents = async (search?: string): Promise<IEvent[]> => {
+  const trimmedSearch = search?.trim();
+
+  if (trimmedSearch) {
+    const { rows } = await pool.query(
+      `SELECT * FROM events
+       WHERE title ILIKE $1 OR description ILIKE $1
+       ORDER BY created_at DESC`,
+      [`%${trimmedSearch}%`]
     );
-    return result.rows.map((row) => formatEvent(row));
+    return rows.map(mapEventRow);
   }
 
-  const result = await pool.query(
+  const { rows } = await pool.query(
     "SELECT * FROM events ORDER BY created_at DESC"
   );
-  return result.rows.map((row) => formatEvent(row));
+  return rows.map(mapEventRow);
 };
 
-const getEventById = async (id: number): Promise<IEvent | null> => {
-  const result = await pool.query("SELECT * FROM events WHERE id = $1", [id]);
-  if (result.rowCount === 0) {
-    return null;
-  }
-  return formatEvent(result.rows[0]);
-};
-
-const getEventWithOrganizerById = async (
-  id: number
-): Promise<IEventWithOrganizer | null> => {
-  const result = await pool.query(
-    `SELECT e.*, u.id AS user_id, u.name AS user_name, u.email AS user_email 
-     FROM events e 
-     JOIN users u ON e.organizer_id = u.id 
-     WHERE e.id = $1`,
+const fetchEventById = async (id: number): Promise<IEvent | null> => {
+  const { rows } = await pool.query(
+    "SELECT * FROM events WHERE id = $1 LIMIT 1",
     [id]
   );
-  if (result.rowCount === 0) {
+  return rows[0] ? mapEventRow(rows[0]) : null;
+};
+
+const fetchEventDetailsById = async (
+  id: number
+): Promise<IEventWithOrganizer | null> => {
+  const { rows } = await pool.query(
+    `SELECT e.*, u.id AS user_id, u.name AS user_name, u.email AS user_email
+     FROM events e
+     JOIN users u ON e.organizer_id = u.id
+     WHERE e.id = $1
+     LIMIT 1`,
+    [id]
+  );
+
+  const row = rows[0];
+  if (!row) {
     return null;
   }
-  const row = result.rows[0];
-  const event = formatEvent(row);
+
   return {
-    ...event,
+    ...mapEventRow(row),
     organizer: {
       id: Number(row.user_id),
       name: row.user_name,
@@ -93,55 +102,49 @@ const getEventWithOrganizerById = async (
   };
 };
 
-const getSoldTicketsCount = async (eventId: number): Promise<number> => {
-  const result = await pool.query(
+const countConfirmedTickets = async (eventId: number): Promise<number> => {
+  const { rows } = await pool.query(
     "SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold FROM bookings WHERE event_id = $1 AND status = 'confirmed'",
     [eventId]
   );
-  return Number(result.rows[0].sold);
+  return Number(rows[0].sold);
 };
 
-const getConfirmedBookingsCount = async (eventId: number): Promise<number> => {
-  const result = await pool.query(
+const countActiveBookings = async (eventId: number): Promise<number> => {
+  const { rows } = await pool.query(
     "SELECT COUNT(*)::int AS count FROM bookings WHERE event_id = $1 AND status = 'confirmed'",
     [eventId]
   );
-  return Number(result.rows[0].count);
+  return Number(rows[0].count);
 };
 
-const updateEvent = async (
+const patchEventById = async (
   id: number,
   fields: Record<string, any>
 ): Promise<IEvent> => {
-  const setClauses: string[] = [];
-  const values: any[] = [];
-  let paramIndex = 1;
+  const entries = Object.entries(fields);
+  const assignments = entries.map(([key], idx) => `${key} = $${idx + 1}`);
+  const values = entries.map(([, value]) => value);
 
-  for (const [key, val] of Object.entries(fields)) {
-    setClauses.push(`${key} = $${paramIndex}`);
-    values.push(val);
-    paramIndex++;
-  }
-
-  setClauses.push(`updated_at = NOW()`);
+  assignments.push("updated_at = NOW()");
   values.push(id);
 
-  const query = `UPDATE events SET ${setClauses.join(", ")} WHERE id = $${paramIndex} RETURNING *`;
-  const result = await pool.query(query, values);
-  return formatEvent(result.rows[0]);
+  const sql = `UPDATE events SET ${assignments.join(", ")} WHERE id = $${values.length} RETURNING *`;
+  const { rows } = await pool.query(sql, values);
+  return mapEventRow(rows[0]);
 };
 
-const deleteEvent = async (id: number): Promise<void> => {
+const removeEventById = async (id: number): Promise<void> => {
   await pool.query("DELETE FROM events WHERE id = $1", [id]);
 };
 
 export const eventRepository = {
-  createEvent,
-  getAllEvents,
-  getEventById,
-  getEventWithOrganizerById,
-  getSoldTicketsCount,
-  getConfirmedBookingsCount,
-  updateEvent,
-  deleteEvent,
+  insertEvent,
+  fetchEvents,
+  fetchEventById,
+  fetchEventDetailsById,
+  countConfirmedTickets,
+  countActiveBookings,
+  patchEventById,
+  removeEventById,
 };

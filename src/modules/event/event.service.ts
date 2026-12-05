@@ -1,32 +1,46 @@
 import { AppError } from "../../utils/AppError";
 import { eventRepository } from "./event.repository";
 import type {
-  ICreateEventInput,
+  IEventCreatePayload,
   IEvent,
   IEventWithOrganizer,
-  IUpdateEventInput,
+  IEventUpdatePayload,
 } from "./event.interface";
 
-const createEvent = async (
-  payload: ICreateEventInput,
+const assertValidEventId = (id: number): void => {
+  if (Number.isNaN(id)) {
+    throw new AppError(400, "Invalid event ID");
+  }
+};
+
+const assertOrganizerOwnership = (
+  event: IEvent,
+  userId: number,
+  userRole: string
+): void => {
+  if (userRole !== "organizer" || event.organizer_id !== userId) {
+    throw new AppError(403, "Forbidden access");
+  }
+};
+
+const addEvent = async (
+  payload: IEventCreatePayload,
   organizerId: number
 ): Promise<IEvent> => {
-  return eventRepository.createEvent({
+  return eventRepository.insertEvent({
     ...payload,
     organizer_id: organizerId,
   });
 };
 
-const getAllEvents = async (search?: string): Promise<IEvent[]> => {
-  return eventRepository.getAllEvents(search);
+const listEvents = async (search?: string): Promise<IEvent[]> => {
+  return eventRepository.fetchEvents(search);
 };
 
-const getEventById = async (id: number): Promise<IEventWithOrganizer> => {
-  if (isNaN(id)) {
-    throw new AppError(400, "Invalid event ID");
-  }
+const getSingleEvent = async (id: number): Promise<IEventWithOrganizer> => {
+  assertValidEventId(id);
 
-  const event = await eventRepository.getEventWithOrganizerById(id);
+  const event = await eventRepository.fetchEventDetailsById(id);
   if (!event) {
     throw new AppError(404, "Event not found");
   }
@@ -34,73 +48,65 @@ const getEventById = async (id: number): Promise<IEventWithOrganizer> => {
   return event;
 };
 
-const updateEvent = async (
+const modifyEvent = async (
   id: number,
   userId: number,
   userRole: string,
-  payload: IUpdateEventInput
+  payload: IEventUpdatePayload
 ): Promise<IEvent> => {
-  if (isNaN(id)) {
-    throw new AppError(400, "Invalid event ID");
-  }
+  assertValidEventId(id);
 
   if (!payload || Object.keys(payload).length === 0) {
     throw new AppError(400, "At least one field is required to update");
   }
 
-  const event = await eventRepository.getEventById(id);
-  if (!event) {
+  const existingEvent = await eventRepository.fetchEventById(id);
+  if (!existingEvent) {
     throw new AppError(404, "Event not found");
   }
 
-  if (userRole !== "organizer" || event.organizer_id !== userId) {
-    throw new AppError(403, "Forbidden access");
-  }
+  assertOrganizerOwnership(existingEvent, userId, userRole);
 
-  const updateFields: Record<string, any> = { ...payload };
+  const changes: Record<string, any> = { ...payload };
 
   if (payload.total_seats !== undefined) {
-    const sold = await eventRepository.getSoldTicketsCount(id);
-    const newAvailableSeats = payload.total_seats - sold;
-    if (newAvailableSeats < 0) {
+    const soldTickets = await eventRepository.countConfirmedTickets(id);
+    const recalculatedSeats = payload.total_seats - soldTickets;
+    if (recalculatedSeats < 0) {
       throw new AppError(400, "Total seats cannot be less than tickets already sold");
     }
-    updateFields.available_seats = newAvailableSeats;
+    changes.available_seats = recalculatedSeats;
   }
 
-  return eventRepository.updateEvent(id, updateFields);
+  return eventRepository.patchEventById(id, changes);
 };
 
-const deleteEvent = async (
+const removeEvent = async (
   id: number,
   userId: number,
   userRole: string
 ): Promise<void> => {
-  if (isNaN(id)) {
-    throw new AppError(400, "Invalid event ID");
-  }
+  assertValidEventId(id);
 
-  const event = await eventRepository.getEventById(id);
-  if (!event) {
+  const existingEvent = await eventRepository.fetchEventById(id);
+  if (!existingEvent) {
     throw new AppError(404, "Event not found");
   }
 
-  if (userRole !== "organizer" || event.organizer_id !== userId) {
-    throw new AppError(403, "Forbidden access");
-  }
+  assertOrganizerOwnership(existingEvent, userId, userRole);
 
-  const confirmedCount = await eventRepository.getConfirmedBookingsCount(id);
-  if (confirmedCount > 0) {
+  const activeBookings = await eventRepository.countActiveBookings(id);
+  if (activeBookings > 0) {
     throw new AppError(400, "Cannot delete event with confirmed bookings");
   }
 
-  await eventRepository.deleteEvent(id);
+  await eventRepository.removeEventById(id);
 };
 
 export const eventService = {
-  createEvent,
-  getAllEvents,
-  getEventById,
-  updateEvent,
-  deleteEvent,
+  addEvent,
+  listEvents,
+  getSingleEvent,
+  modifyEvent,
+  removeEvent,
 };

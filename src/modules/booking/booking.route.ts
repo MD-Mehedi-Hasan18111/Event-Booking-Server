@@ -1,30 +1,28 @@
 import { Router } from "express";
 import { auth } from "../../middleware/auth.middleware";
 import { ValidateRequestChecker } from "../../middleware/validate_request.middleware";
-import { createBookingValidationSchema } from "./booking.validation";
+import { createBookingSchema } from "./booking.validation";
 import { bookingController } from "./booking.controller";
-
 
 const bookingRouter = Router();
 
 bookingRouter.post(
   "/",
   auth("attendee", "organizer"),
-  ValidateRequestChecker({ body: createBookingValidationSchema }),
-  bookingController.bookTickets
+  ValidateRequestChecker({ body: createBookingSchema }),
+  bookingController.handleBookTickets
 );
 
 bookingRouter.get(
   "/",
   auth("attendee", "organizer"),
-  bookingController.getUserBookings
+  bookingController.handleGetUserBookings
 );
 
 bookingRouter.patch(
   "/:id/cancel",
   auth("attendee", "organizer"),
-  bookingController.cancelBooking
+  bookingController.handleCancelBooking
 );
-
 
 export default bookingRouter;
