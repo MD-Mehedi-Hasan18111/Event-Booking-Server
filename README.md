@@ -2,14 +2,14 @@
 
 RESTful backend service for community event management, seat-inventory tracking, and ticket reservations, built with Express 5, TypeScript, and PostgreSQL (`pg`).
 
-## Deployment & Walkthrough Links
+## Deployment & Interview Walkthrough Links
 
 | Resource | Link |
 |---|---|
 | Live API Server | [https://event-eight-phi.vercel.app](https://event-eight-phi.vercel.app) |
 | API Base Path | `https://event-eight-phi.vercel.app/api/v1` |
-| Video 1: JWT Authentication Flow | [Google Drive](https://drive.google.com/file/d/1lrAR66MGXI1BaBXhfzG8UypxnCIa8p4f/view?usp=sharing) |
-| Video 2: Role-Based Authorization | [Google Drive](https://drive.google.com/file/d/1JYOYE5s3U07DfLOnF9S30T0IX8BRogjP/view?usp=sharing) |
+| Video 1: JWT Authentication Flow | [View Video](https://drive.google.com/file/d/1lrAR66MGXI1BaBXhfzG8UypxnCIa8p4f/view?usp=sharing) |
+| Video 2: Role-Based Authorization | [View Video](https://drive.google.com/file/d/1JYOYE5s3U07DfLOnF9S30T0IX8BRogjP/view?usp=sharing) |
 
 ## Core Capabilities
 
@@ -18,31 +18,6 @@ RESTful backend service for community event management, seat-inventory tracking,
 - **Seat Inventory & Transactions**: Ticket booking and cancellation run inside PostgreSQL `BEGIN ... COMMIT` transactions to keep `available_seats` accurate.
 - **Dynamic Event Updates**: Recalculates `available_seats` against confirmed tickets whenever `total_seats` is updated, and blocks deletion when confirmed bookings exist.
 - **Parameterized SQL & Validation**: Native `pg` Pool queries (`$1, $2, ...`) isolated in repository files, paired with Zod schema validation and centralized error handling.
-
-## Project Structure
-
-```text
-Event Booking Server/
-├── schema.sql
-├── package.json
-├── tsconfig.json
-└── src/
-    ├── app.ts
-    ├── server.ts
-    ├── config/
-    ├── db/
-    ├── middleware/
-    │   ├── auth.middleware.ts
-    │   ├── error.middleware.ts
-    │   └── validate_request.middleware.ts
-    ├── utils/
-    │   ├── AppError.ts
-    │   └── sendReponse.ts
-    └── modules/
-        ├── auth/
-        ├── event/
-        └── booking/
-```
 
 ## Request Lifecycle
 
