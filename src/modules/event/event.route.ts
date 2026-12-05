@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { eventController } from "./event.controller";
-import { validateRequest } from "../../middleware/validate_request.middleware";
+import { ValidateRequestChecker } from "../../middleware/validate_request.middleware";
 import { createEventValidationSchema, updateEventValidationSchema } from "./event.validation";
 import { auth } from "../../middleware/auth.middleware";
 const eventRouter = Router();
@@ -8,7 +8,7 @@ const eventRouter = Router();
 eventRouter.post(
   "/",
   auth("organizer"),
-  validateRequest({ body: createEventValidationSchema }),
+  ValidateRequestChecker({ body: createEventValidationSchema }),
   eventController.createEvent
 );
 
@@ -19,7 +19,7 @@ eventRouter.get("/:id", eventController.getEventById);
 eventRouter.patch(
   "/:id",
   auth("organizer"),
-  validateRequest({ body: updateEventValidationSchema }),
+  ValidateRequestChecker({ body: updateEventValidationSchema }),
   eventController.updateEvent
 );
 

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { auth } from "../../middleware/auth.middleware";
-import { validateRequest } from "../../middleware/validate_request.middleware";
+import { ValidateRequestChecker } from "../../middleware/validate_request.middleware";
 import { createBookingValidationSchema } from "./booking.validation";
 import { bookingController } from "./booking.controller";
 
@@ -10,7 +10,7 @@ const bookingRouter = Router();
 bookingRouter.post(
   "/",
   auth("attendee", "organizer"),
-  validateRequest({ body: createBookingValidationSchema }),
+  ValidateRequestChecker({ body: createBookingValidationSchema }),
   bookingController.bookTickets
 );
 

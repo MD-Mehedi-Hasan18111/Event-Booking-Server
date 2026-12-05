@@ -2,45 +2,55 @@ import type { Request, Response, NextFunction } from "express";
 import type { ZodType } from "zod";
 import sendResponse from "../utils/sendReponse";
 
-type RequestValidationSchema = {
+interface ValidationSchemas {
   body?: ZodType;
   query?: ZodType;
   params?: ZodType;
+}
+
+const mapValidationIssues = (
+  issues: Array<{ path: PropertyKey[]; message: string }>
+) => {
+  return issues.map((issue) => ({
+    field: String(issue.path.at(-1) ?? ""),
+    message: issue.message,
+  }));
 };
 
-export const validateRequest = (schemas: RequestValidationSchema) => {
-  return async (req: Request, res: Response, next: NextFunction) => {
+export const ValidateRequestChecker = (schemas: ValidationSchemas) => {
+  return async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
     try {
-      if (schemas.body) {
-        req.body = await schemas.body.parseAsync(req.body);
-      }
-      if (schemas.query) {
-        req.query = (await schemas.query.parseAsync(req.query)) as any;
-      }
-      if (schemas.params) {
-        req.params = (await schemas.params.parseAsync(req.params)) as any;
-      }
-      next();
-    } catch (error: any) {
-      if (error?.issues) {
-        const formattedErrors = error.issues.map((issue: any) => ({
-          field: String(issue.path[issue.path.length - 1] ?? ""),
-          message: issue.message,
-        }));
-        sendResponse(res, {
-          statusCode: 400,
-          success: false,
-          message: "Validation Error",
-          error: formattedErrors,
-        });
-        return;
+      const targets: Array<keyof ValidationSchemas> = ["body", "query", "params"];
+
+      for (const target of targets) {
+        const schema = schemas[target];
+        if (!schema) continue;
+
+        const outcome = await schema.safeParseAsync(req[target]);
+        if (!outcome.success) {
+          sendResponse(res, {
+            statusCode: 400,
+            success: false,
+            message: "Validation Error",
+            error: mapValidationIssues(outcome.error.issues),
+          });
+          return;
+        }
+
+        (req as any)[target] = outcome.data;
       }
 
+      next();
+    } catch (error: any) {
       sendResponse(res, {
         statusCode: 400,
         success: false,
         message: error?.message || "Validation Error",
-        error: error,
+        error,
       });
     }
   };
