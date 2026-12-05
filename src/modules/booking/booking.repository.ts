@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
-import { pool } from "../../db";
 import type { IBooking, IUserBookingItem } from "./booking.interface";
+import { pool } from "../../config/db";
 
 const toIsoTimestamp = (value: string | Date): string => {
   return value instanceof Date ? value.toISOString() : value;

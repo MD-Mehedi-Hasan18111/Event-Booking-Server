@@ -1,11 +1,11 @@
 import { Pool } from 'pg';
-import config from '../config';
+import config from './index';
 
 export const pool = new Pool({
     connectionString: config.database_url
 });
 
-export const initDB = async () => {
+export const ConnectDB = async () => {
     if (!config.database_url) {
     return;
     }

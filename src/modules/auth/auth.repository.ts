@@ -1,4 +1,4 @@
-import { pool } from "../../db";
+import { pool } from "../../config/db";
 import type { IUser, IUserResponse, UserRole } from "./auth.interface";
 
 const getUserByEmail = async (email: string): Promise<IUser | null> => {

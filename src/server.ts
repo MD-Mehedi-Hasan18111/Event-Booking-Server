@@ -1,9 +1,9 @@
 import app from "./app";
 import config from "./config";
-import { initDB } from "./db";
+import { ConnectDB } from "./config/db";
 
 // Connection to DB
-initDB();
+ConnectDB();
 
 // listen on a port locally
 if (!process.env.VERCEL) {
